@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=团子相机
+Comment=双目深度与 AI 展会演示
+Icon=camera-photo
+Exec=/usr/bin/systemctl --user start rdk-stereo.service
+Terminal=false
+StartupNotify=false
+Categories=AudioVideo;Video;
