@@ -2,6 +2,8 @@
 
 [返回安装指南](../install.md) · [驱动参数](rdk-lcd35f.default) · [外壳装配](../../../hardware/001-panda-x5/)
 
+**[微雪官方商城购买 3.5inch RPi LCD (F)](https://www.waveshare.net/shop/3.5inch-RPi-LCD-F.htm)** · 货号 **30896**。商品页标注的 320 × 480 是竖屏分辨率，本例横屏使用 480 × 320。
+
 适用 RDK X5、Ubuntu 22.04、X11、原厂默认桌面账号 sunrise。驱动镜像本机桌面，使用 ST7796S 和 GT911。已有正常显示和触控时无需重新安装。
 
 ## 接线与前提

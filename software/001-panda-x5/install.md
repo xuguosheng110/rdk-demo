@@ -10,7 +10,7 @@
 | --- | --- |
 | 系统 | RDK X5 V1.0，系统 3.5.0，Ubuntu 22.04，XFCE/X11，显示号 `:0`，Python 3.10 |
 | 相机 | 双 SC132GS，MIPI 通道 2 和 0，LPWM 同步，GDC 校正，544 × 448 NV12，15 帧/秒 |
-| 图形 | 480 × 320 横屏。使用 SPI 屏时先完成 [LCD (F) 与 GT911](rdk-lcd35f/) 的设置 |
+| 图形 | 480 × 320 横屏。[微雪 LCD (F) 官方购买 · 货号 30896](https://www.waveshare.net/shop/3.5inch-RPi-LCD-F.htm) · [接线与触控配置](rdk-lcd35f/) |
 | 系统组件 | [TROS Humble](https://developer.d-robotics.cc/tros_doc/tros?v=3.5.0&p=RDK+X5)、X5 DNN 头文件及 libdnn、板载 pydev_demo、[板载模型及版本](sources.md) |
 | 本机标定 | `~/.local/share/rdk-stereo/stereo_local.yaml`，来自自己的相机。已有文件请保留，新模组见[读取与核对](rdk-stereo/) |
 
