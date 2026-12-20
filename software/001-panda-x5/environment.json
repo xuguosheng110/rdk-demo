@@ -1,0 +1,24 @@
+{
+  "board": "RDK X5 V1.0",
+  "system": "3.5.0",
+  "ubuntu": "22.04",
+  "python": "3.10",
+  "tros": "humble",
+  "packages": {
+    "mipi_cam": "2.5.2",
+    "hobot_stereonet": "2.5.5",
+    "mono2d_body_detection": "2.4.2",
+    "hand_lmk_detection": "2.4.1",
+    "hand_gesture_detection": "2.4.1"
+  },
+  "board_models": [
+    "/opt/tros/humble/share/hobot_stereonet/config/DStereoV2.5_int16_544_448_96.bin",
+    "/opt/tros/humble/lib/mono2d_body_detection/config/multitask_body_head_face_hand_kps_960x544.hbm",
+    "/opt/tros/humble/lib/hand_lmk_detection/config/handLMKs.hbm",
+    "/opt/tros/humble/lib/hand_gesture_detection/config/gestureDet_8x21.hbm",
+    "/opt/tros/humble/lib/hand_gesture_detection/config/gestureDet_32x21.hbm",
+    "/app/pydev_demo/02_detection_sample/02_ultralytics_yolo11/yolo11n_detect_bayese_640x640_nv12.bin",
+    "/app/pydev_demo/03_instance_segmentation_sample/02_ultralytics_yolo11_seg/yolo11n_seg_bayese_640x640_nv12.bin"
+  ],
+  "external_manifest": "rdk-fair/models/SHA256SUMS.txt"
+}

@@ -1,13 +1,36 @@
-"""Offline structural checks for the published HW-001 data. No slicer required."""
+"""Offline checks for HW-001 and SW-001. Standard library only."""
 from pathlib import Path
 import json
 import re
 import struct
+import subprocess
+import sys
 import xml.etree.ElementTree as ET
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 CASE = ROOT / "hardware/001-panda-x5"
+SW = ROOT / "software/001-panda-x5"
+
+
+def check_software():
+    for source in SW.rglob("*.py"):
+        compile(source.read_bytes(), str(source), "exec")
+    for path in ("deploy.py", "fetch_models.py", "rdk-fair/face_roi.cpp",
+                 "rdk-stereo/rdk-stereo-camera.service", "rdk-fair/rdk-stereo.service",
+                 "rdk-fair/rdk-stereo-depth.service", "rdk-lcd35f/Makefile"):
+        require((SW / path).is_file(), "Missing " + path)
+    for file in [SW / "rdk-fair/home.png", *(SW / "images").glob("*.png")]:
+        data = file.read_bytes()
+        require(data.startswith(b"\x89PNG\r\n\x1a\n") and
+                struct.unpack_from(">II", data, 16) == (480, 320), str(file))
+    sums = (SW / "rdk-fair/models/SHA256SUMS.txt").read_text().splitlines()
+    require(len(sums) == 2 and
+            {row[66:] for row in sums} == {"models/faceID.hbm", "models/yunet.onnx"} and
+            all(re.fullmatch(r"[a-f0-9]{64}  models/\S+", row) for row in sums),
+            "Unexpected weights manifest")
+    subprocess.run([sys.executable, "-B", str(SW / "test_offline.py")], check=True)
+    print("SW-001 OK | sources, screenshots, model manifest, navigation and installer tests")
 
 
 def require(test, detail):
@@ -54,6 +77,7 @@ def main():
             require(len(names) == count and sorted(names) == sorted(plate["parts"]), names)
             require(plate["plate_bounds_ok"] and plate["support"] == (job == "full"), job)
     print("HW-001 OK | 5 STL | 6 STEP | full 8 / rear 1 | records and links checked")
+    check_software()
 
 
 if __name__ == "__main__":

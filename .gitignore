@@ -6,3 +6,17 @@
 *.local.json
 __pycache__/
 .venv/
+*.pyc
+*.so
+*.enc
+*.key
+*.onnx
+*.hbm
+*.bin
+*.local.yaml
+stereo_local*.yaml
+*eeprom*
+rdk-fair-private/
+**/rdk-lcd35f/rdk-lcd35f
+**/rdk-lcd35f/rdk-touch35f
+**/rdk-lcd35f/test-touch

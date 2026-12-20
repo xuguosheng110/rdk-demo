@@ -1,0 +1,19 @@
+[Unit]
+Description=RDK X5 SC132GS synchronized stereo capture
+StopWhenUnneeded=yes
+PartOf=rdk-stereo.service
+StartLimitIntervalSec=60
+StartLimitBurst=3
+
+[Service]
+Type=simple
+WorkingDirectory=%t
+Environment=ROS_LOCALHOST_ONLY=1 ROS_DOMAIN_ID=35 ROS_LOG_DIR=%t/rdk-stereo-ros
+ExecStart=/bin/bash -c 'source /opt/tros/humble/setup.bash && exec ros2 launch mipi_cam mipi_cam_dual_channel.launch.py mipi_camera_calibration_file_path:=%h/.local/share/rdk-stereo/stereo_local.yaml mipi_image_width:=544 mipi_image_height:=448 mipi_sub_image_width:=544 mipi_sub_image_height:=448 mipi_rotation:=0.0 mipi_cal_rotation:=0.0 mipi_channel:=2 mipi_channel2:=0 mipi_lpwm_enable:=True mipi_image_framerate:=15.0 mipi_gdc_enable:=True dual_combine:=1 mipi_frame_ts_type:=realtime log_level:=warn'
+KillSignal=SIGINT
+KillMode=mixed
+TimeoutStopSec=10
+ExecStopPost=/usr/bin/sleep 2
+Restart=always
+RestartSec=3
+LimitCORE=0

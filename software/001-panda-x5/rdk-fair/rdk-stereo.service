@@ -1,0 +1,17 @@
+[Unit]
+Description=Tuanzi touchscreen AI exhibition
+Wants=rdk-stereo-camera.service
+After=rdk-stereo-camera.service
+StartLimitIntervalSec=60
+StartLimitBurst=3
+
+[Service]
+Type=simple
+Environment=DISPLAY=:0 ROS_LOCALHOST_ONLY=1 ROS_DOMAIN_ID=35 ROS_LOG_DIR=%t/rdk-stereo-ros OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+WorkingDirectory=%h/.local/share/rdk-panda/app/rdk-fair
+ExecStart=/bin/bash -c 'source /opt/tros/humble/setup.bash && exec /usr/bin/python3 -B -u app.py'
+TimeoutStopSec=8
+Restart=on-failure
+RestartSec=2
+LimitCORE=0
+UMask=0077
