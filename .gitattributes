@@ -1,0 +1,6 @@
+*.3mf binary
+*.stl binary
+*.png binary
+*.pdf binary
+*.step -text -diff
+*.md text eol=lf

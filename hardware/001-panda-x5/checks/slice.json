@@ -1,0 +1,70 @@
+{
+  "full": {
+    "parts": [
+      "A56_shell",
+      "A56_Rear",
+      "A56_Latch_B_3",
+      "A56_Latch_B_4",
+      "A56_Latch_B_6",
+      "A56_Latch_C_1",
+      "A56_Latch_C_2",
+      "A56_Latch_L_5"
+    ],
+    "weight_g": 119.63,
+    "seconds": 14155,
+    "support": true,
+    "layers": 275,
+    "prime_tower": false,
+    "plate_bounds_ok": true,
+    "features": [
+      "Bottom surface",
+      "Bridge",
+      "Brim",
+      "Custom",
+      "Floating vertical shell",
+      "Gap infill",
+      "Inner wall",
+      "Internal solid infill",
+      "Outer wall",
+      "Overhang wall",
+      "Sparse infill",
+      "Support",
+      "Support interface",
+      "Support transition",
+      "Top surface"
+    ],
+    "previous_estimate": {
+      "weight_g": 119.7,
+      "seconds": 14167
+    }
+  },
+  "rear": {
+    "parts": [
+      "Panda_A56.stl"
+    ],
+    "weight_g": 31.35,
+    "seconds": 7840,
+    "support": false,
+    "layers": 187,
+    "prime_tower": false,
+    "plate_bounds_ok": true,
+    "features": [
+      "Bottom surface",
+      "Bridge",
+      "Brim",
+      "Custom",
+      "Floating vertical shell",
+      "Gap infill",
+      "Inner wall",
+      "Internal solid infill",
+      "Outer wall",
+      "Overhang wall",
+      "Sparse infill",
+      "Top surface"
+    ],
+    "previous_estimate": {
+      "weight_g": 31.35,
+      "seconds": 7833
+    }
+  }
+}
