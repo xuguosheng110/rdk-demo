@@ -316,13 +316,19 @@ class App:
             else:return
             self.begin()
         elif self.job and 261<=y<314:
-            if 6<=x<131:
-                self.turn=(self.turn+1)%4
-                self.start_face(self.job.name,save=self.job.save)
-            elif 137<=x<313:
-                if self.job.action=='enroll':self.start_face()
-                else:self.edit_name()
-            elif 319<=x<474 and self.job.action!='enroll':self.open_roster()
+            self.face_tap(x)
+
+    def face_tap(self,x):
+        j=self.job
+        if 6<=x<131:
+            self.turn=(self.turn+1)%4
+            self.start_face(j.name,save=j.save)
+            # Discard old orientation samples without renewing enrollment.
+            if j.action=='enroll':self.job.until=j.until
+        elif 137<=x<313:
+            if j.action=='enroll':self.start_face()
+            else:self.edit_name()
+        elif 319<=x<474 and j.action!='enroll':self.open_roster()
 
     def face_result(self,j,stamp,box,hint,t,samples=None):
         if j.action=='preview':

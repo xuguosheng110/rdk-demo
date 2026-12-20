@@ -190,7 +190,11 @@ assert send(right,13)==0 and not a.cam.active
 a.start_face()
 a.edit_name()
 assert send(right,13)==0 and not a.cam.active
-a.start_face('样例')
+a.start_face('样例',save=True)
+deadline=a.job.until
+a.job.samples.append('old orientation')
+a.face_tap(34)
+assert a.job.until==deadline and a.job.save and not a.job.samples
 assert send(palm,15)==0 and not a.cam.active and not a.db.entries
 a.goto(-2)
 assert send(left,15)==0 and a.mode==-2

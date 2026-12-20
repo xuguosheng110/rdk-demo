@@ -6,6 +6,8 @@
 
 原始程序在 X5 系统 3.5.0、Ubuntu 22.04 和 TROS Humble 上验证。下面列的是验证环境和第三方来源。仓库不分发模型、设备镜像、访客文件或 EEPROM 镜像。上游模型和实现遵循各自许可，转发或商用前请查阅对应条款。
 
+[验证环境清单](environment.json) 记录系统、TROS 包版本和板载模型路径。[外部模型清单](rdk-fair/models/SHA256SUMS.txt) 锁定另外下载的两份文件。没有留存厂商镜像内全部权重的校验值及 pydev_demo 的精确构建版本。安装检查核对这些板载文件是否存在，不能证明其内容与验证机逐字节相同。
+
 | 功能 | 版本或来源 | 输入与用途 |
 | --- | --- | --- |
 | 采集与深度 | mipi_cam 2.5.2、hobot_stereonet 2.5.5，板载 `DStereoV2.5_int16_544_448_96.bin` | 双路 544 × 448 NV12，输出相对深度 |
@@ -15,6 +17,9 @@
 | 人脸特征 | [D-Robotics FaceID](https://github.com/D-Robotics/faceid/tree/1d2dee111b813cf6bf45373f6a9859e2c4e3fc02)，`config/x5/faceID.hbm` | 128 × 128 NV12，X5 上使用 hbDNNRoiInfer，输出 128 维特征 |
 
 [下载器](fetch_models.py) 使用固定的上游提交，核对[模型校验值](rdk-fair/models/SHA256SUMS.txt)。其他模型路径见[安装检查](deploy.py)。板载样例或文件名随镜像变化时，请先核对兼容性。
+
+- YuNet 的[模型目录许可](https://github.com/opencv/opencv_zoo/blob/48b10fa505aeb51fbd127fc60a5c660040e823b7/models/face_detection_yunet/LICENSE) 为 MIT。FaceID [上游仓库许可](https://github.com/D-Robotics/faceid/blob/1d2dee111b813cf6bf45373f6a9859e2c4e3fc02/LICENSE) 为 Apache-2.0。
+- YOLO 系列请核对 [Ultralytics 的许可说明](https://www.ultralytics.com/license)及板载样例所附条款。厂商转换权重、TROS 包和 DNN 运行时的二次分发范围未逐项确认，本例仅引用本机安装路径，不对这些资产另行授权。
 
 ## 访客数据
 

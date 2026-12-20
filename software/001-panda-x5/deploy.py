@@ -2,6 +2,7 @@
 """Install SW-001 as the current desktop user. Leave drivers and calibration alone."""
 import argparse
 from datetime import datetime
+import json
 import os
 from pathlib import Path
 import re
@@ -23,14 +24,8 @@ SERVICES = [FAIR / "rdk-stereo.service", FAIR / "rdk-stereo-depth.service",
             STEREO / "rdk-stereo-camera.service"]
 MAIN = SERVICES[0].name
 TROS = Path("/opt/tros/humble")
-MODELS = [
-    TROS / "share/hobot_stereonet/config/DStereoV2.5_int16_544_448_96.bin",
-    TROS / "lib/mono2d_body_detection/config/multitask_body_head_face_hand_kps_960x544.hbm",
-    TROS / "lib/hand_lmk_detection/config/handLMKs.hbm",
-    TROS / "lib/hand_gesture_detection/config/gestureDet_8x21.hbm",
-    Path("/app/pydev_demo/02_detection_sample/02_ultralytics_yolo11/yolo11n_detect_bayese_640x640_nv12.bin"),
-    Path("/app/pydev_demo/03_instance_segmentation_sample/02_ultralytics_yolo11_seg/yolo11n_seg_bayese_640x640_nv12.bin"),
-]
+ENVIRONMENT = json.loads((ROOT / "environment.json").read_text(encoding="utf-8"))
+MODELS = [Path(name) for name in ENVIRONMENT["board_models"]]
 
 
 def check():
@@ -43,7 +38,10 @@ def check():
     for pkg in ("mono2d_body_detection", "hand_lmk_detection", "hand_gesture_detection"):
         if not os.access(TROS / "lib" / pkg / pkg, os.X_OK):
             missing.append(pkg)
-    for exe in ("g++", "systemctl", "uconv", "sha256sum"):
+    for model in MODELS:
+        if model.name.startswith("yolo11n_") and not any(model.parent.glob("ultralytics_yolo11*.py")):
+            missing.append(str(model.parent / "ultralytics_yolo11*.py"))
+    for exe in ("g++", "systemctl", "systemd-analyze", "uconv", "sha256sum"):
         if not shutil.which(exe):
             missing.append(exe)
     if missing:
@@ -56,8 +54,11 @@ from sensor_msgs.msg import Image
 from ai_msgs.msg import PerceptionTargets
 from PIL import ImageTk
 from cryptography.fernet import Fernet
-assert hasattr(cv2, "FaceDetectorYN")'"""
-    subprocess.run(["bash", "-c", probe], check=True)
+import app, ui
+ui.font(16)
+if not hasattr(cv2, "FaceDetectorYN"):
+    raise SystemExit("当前 OpenCV 缺少 FaceDetectorYN")'"""
+    subprocess.run(["bash", "-c", probe], cwd=FAIR, check=True)
     subprocess.run(["systemd-analyze", "--user", "verify", *SERVICES], check=True)
     print("基础检查通过。需另行确认 X11、相机接线、标定内容和屏幕。")
 

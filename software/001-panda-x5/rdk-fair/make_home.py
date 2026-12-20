@@ -93,7 +93,7 @@ class Paint:
         self.im.paste(G,self.xy(x,y),mask)
 
     def export(self,size):
-        return self.im.resize(size,Image.Resampling.LANCZOS)
+        return self.im.resize(size,getattr(Image,'Resampling',Image).LANCZOS)
 
 
 @lru_cache(24)

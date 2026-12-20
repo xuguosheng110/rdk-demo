@@ -11,7 +11,7 @@ HOME_WINK=HOME.copy()
 with Image.open(ASSETS/'wink.png') as idle:
     HOME_WINK.paste(idle,(0,0))
 with Image.open(ASSETS/'icon.png') as art:
-    PANDA=art.convert('RGBA').resize((76,72),Image.Resampling.LANCZOS)
+    PANDA=art.convert('RGBA').resize((76,72),getattr(Image,'Resampling',Image).LANCZOS)
 INK='#553931'; PAPER='#FFF8E9'; NAVY='#182639'; MINT='#73E3CC'
 CORAL='#FF886B'; YELLOW='#FFE09B'; DIM='#A7BACE'
 TONES=['#D5F4FF','#FFEAB6','#E9E0FF','#D1F4E4','#DAE5FF']

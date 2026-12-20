@@ -57,6 +57,8 @@ systemctl --user status rdk-stereo rdk-stereo-camera --no-pager
 
 **预期现象**　上面两个服务处于 active，屏幕出现五张卡片。点「双目深度」等待几秒，左右应分别出现现场画面与伪彩深度。主页下深度服务处于 inactive 属于正常现象。更多操作见[一分钟演示](demo.md)。
 
+公开安装器不新建桌面快捷方式。手动启动执行 `systemctl --user start rdk-stereo`。外部屏幕或自定义桌面会话请先确认显示号为 `:0`。
+
 - 程序和配套模块位于 `~/.local/share/rdk-panda/app/`，安装后无需从 Git 工作区启动。
 - 用户服务位于 `~/.config/systemd/user/`。安装涉及 `rdk-stereo.service`、`rdk-stereo-camera.service`、`rdk-stereo-depth.service`。可选登录项为 `~/.config/autostart/rdk-stereo.desktop`。
 - 脚本不安装驱动，不修改标定或 EEPROM，也不复制访客库。升级沿用当前用户的独立长期库，注意[数据管理](sources.md#访客数据)。
