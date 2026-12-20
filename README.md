@@ -13,6 +13,7 @@
 | --- | --- | --- |
 | 已有团子相机 | [跟着演示一分钟](software/001-panda-x5/demo.md) | 比 V 进入，拇指左右切换，张开手掌回主页 |
 | 已有 X5 和可用的双目相机 | [检查配置并安装](software/001-panda-x5/install.md) | 五个入口、深度对照、人体骨架和运行状态 |
+| 还没买屏幕 | [微雪官方商城 · 3.5inch RPi LCD (F)](https://www.waveshare.net/shop/3.5inch-RPi-LCD-F.htm) | 选货号 **30896**，配 ST7796S 显示驱动和 GT911 电容触控 |
 | 屏幕还没点亮 | [核对 LCD (F) 接线和触控](software/001-panda-x5/rdk-lcd35f/) | 480 × 320 横屏桌面和 GT911 触控 |
 | 要打印外壳 | [选整机或单盖工程](hardware/001-panda-x5/) · [五页装配手册](hardware/001-panda-x5/assembly-guide.pdf) | 第一次制作选整机 8 件，已有完好 A5.4 前壳可选单盖 |
 | 先在电脑看代码 | [下载仓库 ZIP](https://github.com/xuguosheng110/rdk-demo/archive/refs/heads/main.zip) · [离线检查](#离线检查) | 不接开发板也能验证资料与部分控制逻辑 |
