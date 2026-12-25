@@ -74,8 +74,13 @@ class App:
         self.present(image)
 
     def present(self,image):
-        self.pic=ImageTk.PhotoImage(image)
-        self.pad.configure(image=self.pic)
+        # All views share one 480x320 RGB surface. Replacing it every frame
+        # makes Xorg spend progressively longer in FreeColors on the X5.
+        if self.pic is None:
+            self.pic=ImageTk.PhotoImage(image)
+            self.pad.configure(image=self.pic)
+        else:
+            self.pic.paste(image)
 
     def home(self,winking=False):
         self.winking=winking
