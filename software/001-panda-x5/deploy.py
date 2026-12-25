@@ -68,7 +68,7 @@ def stage(folder):
     (dest / "models").mkdir(parents=True)
     (folder / "rdk-stereo").mkdir()
     for name in ("app.py", "engines.py", "controls.py", "metrics.py", "names.py",
-                 "stream.py", "depth_budget.py", "tros_pose.py", "ui.py",
+                 "stream.py", "depth_budget.py", "tros_pose.py", "ui.py", "glass.py",
                  "home.png", "wink.png", "icon.png",
                  "models/yunet.onnx", "models/faceID.hbm", "models/SHA256SUMS.txt"):
         shutil.copy2(FAIR / name, dest / name)

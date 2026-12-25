@@ -88,7 +88,7 @@ class Files(unittest.TestCase):
         dest = self.home / "stage"
         with patch.object(deploy, "FAIR", fair), patch.object(subprocess, "run"):
             deploy.stage(dest)
-        for module in ("app", "ui", "stream", "tros_pose", "depth_budget"):
+        for module in ("app", "ui", "glass", "stream", "tros_pose", "depth_budget"):
             self.assertTrue((dest / "rdk-fair" / (module + ".py")).is_file(), module)
         unit = (deploy.FAIR / "rdk-stereo-depth.service").read_text()
         self.assertIn("stereo_image_topic:=/fair/stereo_input", unit)

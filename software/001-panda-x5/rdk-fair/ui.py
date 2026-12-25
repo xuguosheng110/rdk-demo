@@ -4,12 +4,10 @@ from PIL import Image,ImageFont,ImageDraw
 import cv2 as cv
 import numpy as np
 from stream import PALETTE,fit
+import glass
+from glass import ENABLED as GLASS
 
 ASSETS=Path(__file__).resolve().parent
-HOME=Image.open(ASSETS/'home.png').convert('RGB')
-HOME_WINK=HOME.copy()
-with Image.open(ASSETS/'wink.png') as idle:
-    HOME_WINK.paste(idle,(0,0))
 with Image.open(ASSETS/'icon.png') as art:
     PANDA=art.convert('RGBA').resize((76,72),getattr(Image,'Resampling',Image).LANCZOS)
 INK='#553931'; PAPER='#FFF8E9'; NAVY='#182639'; MINT='#73E3CC'
@@ -30,23 +28,41 @@ def text(im,x,y,s,n=16,color=INK,align=False,temporary=False):
     g=(glyph.__wrapped__ if temporary else glyph)(str(s),n)
     x=int(x if align else x-g.width/2);y=int(y-g.height/2)
     im.paste(color,(x,y,x+g.width,y+g.height),g)
+if GLASS:
+    HOME=glass.launcher(PANDA,NAMES,text)
+    HOME_WINK=glass.launcher(PANDA,NAMES,text,wink=True)
+else:
+    HOME=Image.open(ASSETS/'home.png').convert('RGB')
+    HOME_WINK=HOME.copy()
+    with Image.open(ASSETS/'wink.png') as idle:
+        HOME_WINK.paste(idle,(0,0))
+
 def rect(im,x,y,w,h,col,r=12,outline=None):
     ImageDraw.Draw(im).rounded_rectangle((x,y,x+w-1,y+h-1),r,fill=col,outline=outline,width=2)
 def button(im,x,y,w,h,color,label,size=16):
-    rect(im,x,y,w,h,color,14)
-    text(im,x+w/2,y+h/2,label,size)
+    if GLASS:
+        selected=color==MINT
+        dark=selected or color==INK
+        glass.panel(im,x,y,w,h,glass.BLUE if dark else color,16,.85 if dark else .74)
+        text(im,x+w/2,y+h/2,label,size,glass.WHITE if dark else glass.INK)
+    else:
+        rect(im,x,y,w,h,color,14)
+        text(im,x+w/2,y+h/2,label,size)
 def pill(im,x,y,s,bg=INK,fg=PAPER,n=14):
     mask=glyph(s,n)
     w=mask.width+15
     rect(im,x-w//2,y-12,w,25,bg,10)
     text(im,x,y,s,n,fg)
-def base(m,auto=False):
-    im=Image.new('RGB',(480,320),PAPER)
-    rect(im,0,0,480,50,TONES[m],0)
+def base(m,auto=False,enrolling=False):
+    im=glass.canvas() if GLASS else Image.new('RGB',(480,320),PAPER)
+    if not GLASS:rect(im,0,0,480,50,TONES[m],0)
     button(im,6,4,78,42,'#FFFFFF','‹  首页',16)
-    text(im,141,25,'姿态与手势' if m==2 else NAMES[m],18)
+    title='姿态与手势' if m==2 else NAMES[m]
+    if m==4:title='新客入库' if enrolling else '熊猫迎宾'
+    text(im,141,25,title,18,glass.WHITE if GLASS else INK)
     button(im,374,4,100,42,INK,'',16)
-    text(im,424,25,'下一项  ›' if not auto else '停止轮播',16,PAPER)
+    action='双目深度' if m==4 else ('停止轮播' if auto else '下一项  ›')
+    text(im,424,25,action,16,PAPER)
     return im
 @lru_cache(36)
 def layout(mode,view,auto):
@@ -70,8 +86,9 @@ def layout(mode,view,auto):
             button(im,6+i*118,266,113,49,MINT if i==view else TONES[mode],s,17)
     else:
         rect(im,5,55,320,260,NAVY,12)
-        if mode==2:rect(im,333,55,140,148,TONES[mode],13)
-        else:text(im,402,85,('','发现目标','','分割目标')[mode],16)
+        if GLASS:glass.panel(im,333,55,140,148,TONES[mode])
+        elif mode==2:rect(im,333,55,140,148,TONES[mode],13)
+        if mode!=2:text(im,402,85,('','发现目标','','分割目标')[mode],16)
         button(im,333,208,140,47,TONES[mode],'转向 90°',16)
         button(im,333,264,140,50,YELLOW,'放大画面',17)
     return im
@@ -141,7 +158,8 @@ def live(mode,view,auto,rgb,labels=()):
     return im
 
 def keyboard(editor):
-    im=Image.new('RGB',(480,320),'#E7ECFA')
+    im=glass.canvas() if GLASS else Image.new('RGB',(480,320),'#E7ECFA')
+    if GLASS:glass.panel(im,2,1,476,316,'#E8F2FF',18,.63)
     rect(im,82,4,171,45,'#FFFFFF')
     if editor.notice:
         text(im,167,26,editor.notice,15,'#B33156',temporary=True)
@@ -162,19 +180,22 @@ def keyboard(editor):
         color=('#31C8A6' if key=='save' else '#FFDFE9' if key in ('退格','清空')
                else '#A2EEDB' if key==editor.mode else '#FFE3A1' if key.startswith('pick:')
                else '#C9D7FB' if y>=262 or key=='back' else '#FFFFFF')
-        rect(im,x,y,w,h,color,11)
+        if GLASS:glass.panel(im,x,y,w,h,color,11,.86)
+        else:rect(im,x,y,w,h,color,11)
         text(im,x+w//2,y+h//2,label,16 if len(label)>2 else 19,NAVY)
     return im
 
 def roster(ed,db):
-    im=Image.new('RGB',(480,320),'#E7ECFA')
+    im=glass.canvas() if GLASS else Image.new('RGB',(480,320),'#E7ECFA')
+    if GLASS:glass.panel(im,2,1,476,316,'#E8F2FF',18,.63)
     button(im,6,5,91,44,'#FFFFFF','‹  返回',17)
     text(im,187,27,'访客库   '+str(len(ed.ids))+' / 12',18,NAVY)
     text(im,371,27,ed.notice or ('长期库不可用' if db.unavailable else '仅此设备 · 无照片'),14,'#584875')
     for i,k in enumerate(ed.visible):
         r=db.entries[k]
         y=55+i*51
-        rect(im,7,y,466,47,'white',13)
+        if GLASS:glass.panel(im,7,y,466,47)
+        else:rect(im,7,y,466,47,'white',13)
         text(im,95,y+23,r.name,19,NAVY,temporary=True)
         rect(im,195,y+7,112,33,YELLOW if r.saved else '#C8F8EA',11)
         text(im,251,y+23,'长期保存' if r.saved else '临时访客',15,NAVY)
@@ -193,17 +214,15 @@ def roster(ed,db):
 
 @lru_cache(4)
 def face_base(mode,enrolling):
-    im=base(mode)
-    rect(im,91,0,270,50,TONES[mode],0)
-    text(im,141,25,'新客入库' if enrolling else '熊猫迎宾',18,NAVY)
-    rect(im,374,4,100,42,NAVY,14)
-    text(im,424,25,'双目深度',16,PAPER)
+    im=base(mode,enrolling=enrolling)
     rect(im,6,55,244,198,NAVY,12)
-    rect(im,256,55,218,198,TONES[mode],16)
+    if GLASS:glass.panel(im,256,55,218,198,TONES[mode],16,.86)
+    else:rect(im,256,55,218,198,TONES[mode],16)
     im.paste(PANDA,(327,61),PANDA)
     button(im,6,261,125,53,TONES[mode],'转向 90°',17)
     button(im,137,261,176,53,MINT,'取消入库' if enrolling else '姓名入库  +',18)
     if not enrolling:button(im,319,261,155,53,YELLOW,'访客库  ›',17)
+    elif GLASS:glass.panel(im,319,261,155,53,NAVY,16,.88)
     return im
 
 def face_view(mode,rgb,box,status,headline,detail,count,enrolling=False,saving=False,unavailable=False):
@@ -222,18 +241,20 @@ def face_view(mode,rgb,box,status,headline,detail,count,enrolling=False,saving=F
     text(im,365,181,headline,25 if len(headline)<=7 else 19,NAVY,temporary=True)
     text(im,365,213,detail,14,NAVY,temporary=True)
     text(im,365,237,'长期库不可用' if unavailable else '本机比对  ·  不存照片',13,'#624969')
-    if enrolling:text(im,397,287,'本机长期保存' if saving else '临时 10 分钟',16,NAVY)
+    if enrolling:text(im,397,287,'本机长期保存' if saving else '临时 10 分钟',16,glass.WHITE if GLASS else NAVY)
     return im
 
 def waiting(mode,error=False,auto=False):
     im=base(mode,auto)
-    rect(im,12,66,456,237,TONES[mode],22)
+    if GLASS:glass.panel(im,12,66,456,237,TONES[mode],22)
+    else:rect(im,12,66,456,237,TONES[mode],22)
     im.paste(PANDA,(202,98),PANDA)
     text(im,240,202,'加载异常，请点首页重试' if error else '团子正在准备画面…',19)
     text(im,240,252,'相机暂时没有可用图像' if error else 'RDK  X5',14)
     return im
 def leave():
-    im=Image.new('RGB',(480,320),PAPER)
+    im=glass.canvas() if GLASS else Image.new('RGB',(480,320),PAPER)
+    if GLASS:glass.panel(im,10,12,460,209,glass.WHITE,24)
     im.paste(PANDA,(202,34),PANDA)
     text(im,240,140,'退出团子相机？',25)
     text(im,240,185,'清空临时访客，长期记录保留',16)
@@ -246,24 +267,25 @@ def number(value,unit='',precision=0):
 
 @lru_cache(30)
 def meter_strip(bpu,cpu,temp,ddr,enabled):
-    im=Image.new('RGB',(172,44),NAVY)
+    im=glass.inset(197,3,172,44,NAVY,13,.91) if GLASS else Image.new('RGB',(172,44),NAVY)
     for x,title,val,color in [(22,'BPU',bpu,MINT),(65,'CPU',cpu,YELLOW),
                               (108,'CPU温',temp,'#FFBAA8'),(151,'DDR',ddr,'#CDBBFF')]:
         text(im,x,11,title,11,color)
         text(im,x,31,val,14,'#FFFFFF')
     for x in (43,86,129):rect(im,x,9,1,26,'#40526C',0)
-    if enabled:rect(im,3,3,4,4,MINT,2)
+    if enabled:rect(im,6,5,4,4,MINT,2)
     return im
 
 def focus_card(im,selected,feedback):
     x,y,w=(11+selected*156,76,146) if selected<3 else (11+(selected-3)*234,195,224)
     d=ImageDraw.Draw(im)
-    d.rounded_rectangle((x-5,y-4,x+w+4,y+113),27,outline='#FFCA38',width=4)
-    d.rounded_rectangle((x-1,y,x+w,y+108),23,outline='#FFF7AF',width=2)
+    d.rounded_rectangle((x-5,y-4,x+w+4,y+113),27,outline='#62EFFF' if GLASS else '#FFCA38',width=4)
+    d.rounded_rectangle((x-1,y,x+w,y+108),23,outline='white' if GLASS else '#FFF7AF',width=2)
     x+=w-146
-    d.ellipse((x+112,y+4,x+140,y+32),fill='#EB356F',outline='white',width=2)
+    d.ellipse((x+112,y+4,x+140,y+32),fill=glass.BLUE if GLASS else '#EB356F',outline='white',width=2)
     d.line([(x+119,y+18),(x+124,y+23),(x+133,y+13)],fill='white',width=3,joint='curve')
-    rect(im,89,43,155,26,'#3B3B50',12)
+    if GLASS:glass.panel(im,78,42,166,26,NAVY,12,.75)
+    else:rect(im,89,43,155,26,'#3B3B50',12)
     if feedback:
         label,ratio=feedback
         if label=='进入应用':label='进入 '+NAMES[selected]
@@ -272,12 +294,13 @@ def focus_card(im,selected,feedback):
         rect(im,101,63,131,4,'#59627B',2)
         if ratio>0:rect(im,101,63,max(3,int(131*ratio)),4,MINT,2)
     else:
-        text(im,166,56,'拇指选  ·  单手 V 进入',14,'#FFEB9E')
+        text(im,161 if GLASS else 166,56,'拇指选  ·  单手 V 进入',14,'white' if GLASS else '#FFEB9E')
 
 def overlay(im,m,full,stats,enabled,feedback,selected=0):
     if m==-1:
         if enabled:focus_card(im,selected,feedback)
-        rect(im,249,4,92,64,'#35384E',16,'#555F7A')
+        if GLASS:glass.panel(im,249,4,92,64,'#0B1D44',16,.8)
+        else:rect(im,249,4,92,64,'#35384E',16,'#555F7A')
         rect(im,259,12,8,8,MINT if enabled else DIM,4)
         text(im,300,16,'状态  ›',14,'white')
         text(im,295,35,'BPU '+number(stats.bpu.load,'%'),13,MINT)
@@ -289,14 +312,16 @@ def overlay(im,m,full,stats,enabled,feedback,selected=0):
     if feedback and m!=-1:
         label,ratio=feedback
         y=209
-        rect(im,102,y,254,44,NAVY,14,MINT)
+        if GLASS:glass.panel(im,102,y,254,44,NAVY,14,.90)
+        else:rect(im,102,y,254,44,NAVY,14,MINT)
         text(im,229,y+17,label,17,'white')
         rect(im,119,y+31,220,5,'#506480',2)
         if ratio>0:rect(im,119,y+31,max(3,int(220*ratio)),5,MINT,2)
     return im
 
 def dashboard(stats,enabled):
-    im=Image.new('RGB',(480,320),'#192238')
+    im=glass.canvas() if GLASS else Image.new('RGB',(480,320),'#192238')
+    if GLASS:glass.panel(im,3,53,474,264,'#0B173D',19,.78)
     button(im,7,6,83,42,'#FFFFFF','‹  返回',16)
     text(im,202,27,'X5  运行状态',20,'#FFFFFF')
     button(im,320,6,153,42,MINT if enabled else DIM,
@@ -306,7 +331,8 @@ def dashboard(stats,enabled):
     for i,(key,v,color) in enumerate([('BPU',stats.bpu,MINT),('CPU',stats.cpu_info,YELLOW),
                                       ('DDR',stats.ddr,'#C6B8FF')]):
         y=82+i*51
-        rect(im,8,y,464,46,'#283650',12)
+        if GLASS:glass.panel(im,8,y,464,46,'#142750',12,.87)
+        else:rect(im,8,y,464,46,'#283650',12)
         text(im,48,y+23,key,19,color)
         rect(im,93,y+20,83,7,'#45546E',3)
         if v.load and v.load>0:
@@ -317,7 +343,8 @@ def dashboard(stats,enabled):
     ram='DDR 已用 '+number(stats.used,'',2)+' / '+number(stats.total,' GiB',2)
     text(im,143,254,ram,16,'#FFFFFF')
     text(im,380,254,'输出  '+number(stats.fps,' fps',1),16,MINT)
-    rect(im,9,274,462,38,'#34435F',12)
+    if GLASS:glass.panel(im,9,274,462,38,'#172146',12,.88)
+    else:rect(im,9,274,462,38,'#34435F',12)
     text(im,240,293,'拇指左右选或切换   ·   主页比 V 进入   ·   张掌返回' if enabled
          else '手势切页已关闭  ·  仍可触屏操作',15,'#E2EAFF')
     return im
