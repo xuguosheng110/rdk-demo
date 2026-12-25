@@ -75,6 +75,24 @@ class Files(unittest.TestCase):
                 fetch_models.prepare(self.home)
             self.assertEqual(dest.read_bytes(), b"existing")
 
+    def test_stage_runtime(self):
+        # Use fixture weights and skip native compilation and model verification.
+        import shutil
+        fair = self.home / "src"
+        (fair / "models").mkdir(parents=True)
+        for pattern in ("*.py", "*.png"):
+            for src in deploy.FAIR.glob(pattern):
+                shutil.copy2(src, fair)
+        for name in ("faceID.hbm", "yunet.onnx", "SHA256SUMS.txt"):
+            (fair / "models" / name).touch()
+        dest = self.home / "stage"
+        with patch.object(deploy, "FAIR", fair), patch.object(subprocess, "run"):
+            deploy.stage(dest)
+        for module in ("app", "ui", "stream", "tros_pose", "depth_budget"):
+            self.assertTrue((dest / "rdk-fair" / (module + ".py")).is_file(), module)
+        unit = (deploy.FAIR / "rdk-stereo-depth.service").read_text()
+        self.assertIn("stereo_image_topic:=/fair/stereo_input", unit)
+
     def test_install_and_restore(self):
         base = self.home / "install"
         units = self.home / "units"

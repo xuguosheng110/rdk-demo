@@ -7,7 +7,7 @@ import cv2 as cv
 import numpy as np
 import rclpy
 
-from tros_pose import LIB,BODY,HAND,Pose,encode
+from tros_pose import LIB,BODY,HAND,Pose,encode,REPLY_TIMEOUT
 from controls import GestureGate
 import ui
 
@@ -55,7 +55,7 @@ def main():
                 rgb,out=det.run(pic,time.time_ns())
                 command=gate.feed((t,det.intent),time.monotonic(),home=True)
                 if command:commands.append(command)
-                if det.ready and out[2]!='等待同步':
+                if det.fresh:
                     times.append(1000*(time.monotonic()-t))
                     hits[out[:3]]+=1
                     for view in (0,8):
@@ -135,7 +135,7 @@ def test_thumbs():
                 det.pub.publish(image)
                 body.publish(PerceptionTargets(header=image.header,targets=[hand]))
                 with det.cv:
-                    det.cv.wait_for(lambda:'static' in det.output,timeout=.15)
+                    det.cv.wait_for(lambda:'static' in det.output,timeout=REPLY_TIMEOUT)
                     out=det.output.get('static')
                     det.wanted=None
                 key=candidate(out,(x,y),544,448)

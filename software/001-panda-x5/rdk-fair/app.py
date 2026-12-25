@@ -177,7 +177,7 @@ class App:
 
     def begin(self,action='',name=None,save=False):
         self.changed=self.started=self.stat=now()
-        self.count=0
+        self.paired=self.count=0
         self.laststamp=-1
         self.lastimage=now()
         self.stalled=False
@@ -439,6 +439,7 @@ class App:
         self.lastimage=t
         if j.mode==0:
             image=ui.stereo(self.view,self.auto,res)
+            if res[1] and self.view in (0,1):self.paired+=1
             if not res[1] and self.view in (0,1) and t-self.started>9:
                 ui.pill(image,240,200,'深度未就绪 · 回首页重进')
         elif j.mode<=3:image=ui.live(j.mode,self.view,self.auto,*res)
@@ -448,9 +449,11 @@ class App:
         self.show(image)
         self.count+=1
         if t-self.stat>=5:
+            ok,miss,age=self.cam.pose_window()
             print(f'live mode={j.mode} view={j.view} fps={self.count/(t-self.stat):.1f} '
-                  f'delay_ms={(time.time_ns()-stamp)/1e6:.0f}',flush=True)
-            self.count=0
+                  f'delay_ms={(time.time_ns()-stamp)/1e6:.0f} '
+                  f'depth_pairs={self.paired} pose_ok={ok} pose_miss={miss} pose_max_ms={age}',flush=True)
+            self.paired=self.count=0
             self.stat=t
 
     def tick(self):

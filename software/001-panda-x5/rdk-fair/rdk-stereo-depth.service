@@ -9,7 +9,7 @@ StartLimitBurst=6
 Type=simple
 WorkingDirectory=%t
 Environment=ROS_LOCALHOST_ONLY=1 ROS_DOMAIN_ID=35 ROS_LOG_DIR=%t/rdk-stereo-ros
-ExecStart=/bin/bash -c 'source /opt/tros/humble/setup.bash && exec ros2 launch hobot_stereonet stereonet_model.launch.py stereonet_model_file_path:=/opt/tros/humble/share/hobot_stereonet/config/DStereoV2.5_int16_544_448_96.bin publish_pcd_enabled:=False publish_visual_enabled:=False publish_origin_enable:=False publish_rectify_bgr:=False save_result_flag:=False infer_thread_num:=2 log_level:=warn'
+ExecStart=/bin/bash -c 'source /opt/tros/humble/setup.bash && exec ros2 launch hobot_stereonet stereonet_model.launch.py stereonet_model_file_path:=/opt/tros/humble/share/hobot_stereonet/config/DStereoV2.5_int16_544_448_96.bin publish_pcd_enabled:=False publish_visual_enabled:=False publish_origin_enable:=False publish_rectify_bgr:=False save_result_flag:=False infer_thread_num:=2 stereo_image_topic:=/fair/stereo_input log_level:=warn'
 KillSignal=SIGINT
 KillMode=mixed
 TimeoutStopSec=8

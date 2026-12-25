@@ -8,6 +8,7 @@ import rclpy
 from rclpy.qos import qos_profile_sensor_data
 from sensor_msgs.msg import Image as ROSImage
 from engines import Face,Yolo
+from depth_budget import DepthFeed
 sys.path.insert(0,str(Path(__file__).resolve().parent.parent/'rdk-stereo'))
 from preview import depth_rgb, nv12_rgb, PALETTE
 from depth_filter import DepthStabilizer
@@ -33,6 +34,8 @@ class Camera:
         self.nets={}
         self.hands=threading.Event()
         self.hand_frame=self.hand_event=None
+        # Only count responses for the current job, never retry placeholders.
+        self.pose_ok=self.pose_miss=self.pose_max_ms=0
         self.nav=True
         self.turn=0
         self.face=None
@@ -40,6 +43,7 @@ class Camera:
         topics=['/image_left_raw','/image_right_raw','/StereoNetNode/stereonet_depth']
         for i,t in enumerate(topics):
             self.node.create_subscription(ROSImage,t,lambda m,i=i:self.accept(i,m),qos_profile_sensor_data)
+        self.feed=DepthFeed(self.node,ROSImage)
         self.threads=[threading.Thread(target=f,daemon=True) for f in (self.spin,self.work,self.hand_loop)]
         for t in self.threads:t.start()
 
@@ -70,6 +74,7 @@ class Camera:
         with self.lock:
             self.result=None
             self.job=job
+            self.pose_ok=self.pose_miss=self.pose_max_ms=0
             self.hand_frame=self.hand_event=None
             self.hands.set()
             for q in self.data:q.clear()
@@ -158,25 +163,38 @@ class Camera:
                 try:
                     if pose is None:
                         from tros_pose import Pose
-                        pose=Pose(self.node)
+                        pose=Pose(self.node,companion=True)
                     if render:turn=j.turn
                     nv=np.ndarray((m.height*3//2,m.width),np.uint8,buffer=m.data,strides=(m.step,1))
                     out=pose.run(nv,ts,turn,render=render)
                     intent=pose.intent
+                    fresh=pose.fresh
                     failed=False
                     del nv
                 except Exception as exc:
                     if not failed:print('gesture error',type(exc).__name__,str(exc)[:120],flush=True)
                     failed=True
-                    out,intent=None,False
+                    out,intent,fresh=None,False,False
                     self.end.wait(.35)
                 with self.lock:
                     if self.job is j and self.turn==turn and active==self.nav:
-                        if active:self.hand_event=(arrival,intent)
+                        age=time.monotonic()-arrival
+                        if fresh and 0<=age<=.4:
+                            self.pose_ok+=1
+                            self.pose_max_ms=max(self.pose_max_ms,round(age*1000))
+                        else:
+                            self.pose_miss+=1
+                        if active:self.hand_event=(arrival,intent if fresh else False)
                         if render:self.result=(ts,out,time.monotonic())
                 del frame,m,out
         finally:
             if pose:pose.close()
+
+    def pose_window(self):
+        with self.lock:
+            result=self.pose_ok,self.pose_miss,self.pose_max_ms
+            self.pose_ok=self.pose_miss=self.pose_max_ms=0
+            return result
 
     def work(self):
         old=None
@@ -226,4 +244,6 @@ class Camera:
         self.hands.set()
         self.updated.set()
         for t in self.threads:t.join(2)
-        if not self.threads[0].is_alive():self.node.destroy_node()
+        if not self.threads[0].is_alive():
+            self.node.destroy_node()
+            self.feed.close()

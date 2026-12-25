@@ -16,6 +16,10 @@ LIB=Path('/opt/tros/humble/lib')
 BODY='mono2d_body_detection'
 HAND='hand_lmk_detection'
 GESTURE='hand_gesture_detection'
+# StereoNet plus another TROS graph can take 200–330 ms per result.
+# Still only one request in flight. Leave margin for dispatch before the
+# independent 400 ms gesture freshness check in GestureGate.
+REPLY_TIMEOUT = .35
 MODEL='multitask_body_head_face_hand_kps_960x544.hbm'
 GESTURES={2:'点赞',3:'胜利 V',4:'嘘',5:'张开手掌',11:'OK',12:'拇指向左',13:'拇指向右',
           14:'666',15:'捏合拖动',16:'逆时针画圈',17:'顺时针画圈'}
@@ -170,8 +174,11 @@ class Skeleton:
 
 class Pose:
     """Worker-owned inference nodes. No camera driver, image dumps, or web server."""
-    def __init__(self,node):
+    def __init__(self,node,*,companion=False):
         from ai_msgs.msg import PerceptionTargets
+        from depth_budget import reserve_pose
+        # Camera already budgets for its own shared navigation/pose graph.
+        self.lease=None if companion else reserve_pose()
         self.ns='/fair_pose_'+str(os.getpid())
         self.node=node
         self.cv=threading.Condition()
@@ -179,6 +186,7 @@ class Pose:
         self.output={}
         self.procs=[]
         self.exiting=[]
+        self.ready=self.fresh=False
         self.retry=0
         self.seq=0
         self.skeleton=Skeleton()
@@ -224,6 +232,8 @@ class Pose:
         self.exiting=live
 
     def stop(self):
+        self.ready=self.fresh=False
+        self.intent=False
         with self.cv:
             self.wanted=None
             self.output.clear()
@@ -242,13 +252,16 @@ class Pose:
                 p.kill()
                 p.wait()
         self.exiting=[]
+        if self.lease is not None:self.lease.close()
 
     def run(self,nv,stamp,turn=0,render=True):
+        self.fresh=False
         self.intent=False
         result=self.infer(nv,stamp,turn,render)
         if isinstance(result,str):
             return (display(nv,turn),(0,0,result,None)) if render else None
         static,dynamic,transform=result
+        self.fresh=True
         h,w=nv.shape[0]*2//3,nv.shape[1]
         if turn%2:h,w=w,h
         self.intent=candidate(static,transform,w,h)
@@ -265,7 +278,7 @@ class Pose:
             if t<self.retry:return '正在重试'
             if self.exiting:return '模型切换中'
             self.start()
-        if render and len(self.procs)==3:
+        if render and len(self.procs)==3 and not self.exiting:
             self.spawn(GESTURE,'dynamic','hand',['is_dynamic_gesture:=true','time_interval_sec:=0.2'])
         if not render and len(self.procs)==4:
             p=self.procs.pop()
@@ -282,9 +295,8 @@ class Pose:
         with self.cv:
             # One outstanding frame. Under StereoNet, waiting applies back
             # pressure. The UI still rejects commands older than 400 ms.
-            timeout=.34 if not render else (.15 if self.ready else .24)
-            self.cv.wait_for(lambda:'static' in self.output,timeout=timeout)
-            if render and 'static' in self.output:
+            self.cv.wait_for(lambda:'static' in self.output,timeout=REPLY_TIMEOUT)
+            if render and len(self.procs)==4 and 'static' in self.output:
                 self.cv.wait_for(lambda:'dynamic' in self.output,timeout=.008)
             static=self.output.get('static')
             dynamic=self.output.get('dynamic')
